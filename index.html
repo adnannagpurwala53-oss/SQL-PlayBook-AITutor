@@ -1,0 +1,1282 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Playbook & AI Tutor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            950: '#0b0f19',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Custom scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-y-auto">
+
+    <!-- Premium Toast System -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Header Navigation -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between gap-4 shrink-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg text-white font-bold tracking-wider text-sm shadow-lg shadow-indigo-500/20">
+                SQL_PRO
+            </div>
+            <div>
+                <h1 class="text-base font-semibold tracking-tight">SQL Playbook &amp; AI Tutor</h1>
+                <p class="text-[10px] text-slate-400">Interactive sandbox with in-memory execution engine</p>
+            </div>
+        </div>
+
+        <!-- Toolbar controls -->
+        <div class="flex items-center gap-4 flex-wrap">
+            <!-- Light/Dark Mode -->
+            <button onclick="toggleDarkMode()" class="p-2 text-slate-400 hover:text-white bg-slate-800 rounded-lg border border-slate-700/50 transition-all" title="Toggle Theme">
+                <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 9H3m15.364-3.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+                <svg id="theme-icon-moon" class="w-4 h-4 dark:hidden block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+
+            <!-- Reset Database -->
+            <button onclick="resetDatabase()" class="flex items-center gap-1.5 text-xs px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-lg text-slate-300 hover:text-white transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17"/></svg>
+                Reset Database
+            </button>
+
+            <!-- Custom API Key Section -->
+            <div class="flex items-center gap-2">
+                <div class="relative">
+                    <input type="password" id="apiKey" placeholder="Paste Gemini API Key" 
+                        class="text-xs bg-slate-950/60 border border-slate-700 rounded-lg pl-3 pr-8 py-2 w-48 focus:w-64 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all outline-none text-slate-100 placeholder:text-slate-500">
+                    <div id="apiIndicator" class="absolute right-3 top-3.5 w-1.5 h-1.5 rounded-full bg-slate-500 transition-all"></div>
+                </div>
+                <button onclick="saveApiKey()" class="text-xs font-semibold px-3 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-lg shadow-lg shadow-indigo-600/15 transition-all">Connect</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col lg:flex-row w-full">
+        
+        <!-- Left Pane: DB Explorer, Concepts, & Challenges -->
+        <section class="w-full lg:w-[380px] xl:w-[420px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-900/40 flex flex-col">
+            
+            <!-- Segment Toggles -->
+            <div class="flex border-b border-slate-800 bg-slate-900/80 p-2 gap-1 shrink-0">
+                <button id="tab-btn-db" onclick="switchLeftTab('db')" class="flex-1 py-1.5 px-3 rounded-md text-xs font-medium bg-indigo-600 text-white shadow-sm transition-all">
+                    Database Schema
+                </button>
+                <button id="tab-btn-quests" onclick="switchLeftTab('quests')" class="flex-1 py-1.5 px-3 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition-all">
+                    Quests
+                </button>
+                <button id="tab-btn-concepts" onclick="switchLeftTab('concepts')" class="flex-1 py-1.5 px-3 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition-all">
+                    SQL Glossary
+                </button>
+            </div>
+
+            <!-- Tab Content Wrapper -->
+            <div class="p-4 space-y-6 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto">
+                
+                <!-- Tab: DB Explorer -->
+                <div id="tab-content-db" class="space-y-6">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Database Schema</h3>
+                            <span class="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Online Sandbox</span>
+                        </div>
+                        <p class="text-xs text-slate-400">We have loaded a relational system in memory. Query across tables using joins or simple statements.</p>
+                    </div>
+
+                    <!-- Schema & Live Data for 'Users' -->
+                    <div class="bg-slate-900/60 rounded-xl border border-slate-800 overflow-hidden">
+                        <div class="p-3 bg-slate-800/50 border-b border-slate-800 flex justify-between items-center cursor-pointer" onclick="toggleSchemaDetail('users-schema')">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-mono text-indigo-400">table</span>
+                                <span class="font-semibold text-sm">Users</span>
+                            </div>
+                            <span class="text-[10px] text-slate-500 font-mono" id="users-row-count">3 rows</span>
+                        </div>
+                        
+                        <div id="users-schema" class="p-3 space-y-3">
+                            <div class="grid grid-cols-3 gap-1 text-[11px] font-mono text-slate-400 border-b border-slate-800/60 pb-1.5">
+                                <span>Column</span>
+                                <span>Type</span>
+                                <span class="text-right">Constraint</span>
+                            </div>
+                            <div class="space-y-1.5 font-mono text-[11px]">
+                                <div class="grid grid-cols-3">
+                                    <span class="text-indigo-300 font-medium">id</span>
+                                    <span class="text-slate-500">INTEGER</span>
+                                    <span class="text-right text-amber-500/80">PRIMARY KEY</span>
+                                </div>
+                                <div class="grid grid-cols-3">
+                                    <span class="text-indigo-300 font-medium">name</span>
+                                    <span class="text-slate-500">VARCHAR</span>
+                                    <span class="text-right text-slate-600">NOT NULL</span>
+                                </div>
+                                <div class="grid grid-cols-3">
+                                    <span class="text-indigo-300 font-medium">age</span>
+                                    <span class="text-slate-500">INTEGER</span>
+                                    <span class="text-right text-slate-600">-</span>
+                                </div>
+                                <div class="grid grid-cols-3">
+                                    <span class="text-indigo-300 font-medium">city</span>
+                                    <span class="text-slate-500">VARCHAR</span>
+                                    <span class="text-right text-slate-600">-</span>
+                                </div>
+                            </div>
+                            <!-- Live table preview -->
+                            <div class="pt-2 border-t border-slate-800/60">
+                                <span class="text-[10px] text-slate-500 block mb-1">Live Preview:</span>
+                                <div class="overflow-x-auto">
+                                    <table id="preview-users-table" class="w-full text-left font-mono text-[10px]">
+                                        <!-- Will render dynamically -->
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Schema & Live Data for 'Orders' -->
+                    <div class="bg-slate-900/60 rounded-xl border border-slate-800 overflow-hidden">
+                        <div class="p-3 bg-slate-800/50 border-b border-slate-800 flex justify-between items-center cursor-pointer" onclick="toggleSchemaDetail('orders-schema')">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-mono text-purple-400">table</span>
+                                <span class="font-semibold text-sm">Orders</span>
+                            </div>
+                            <span class="text-[10px] text-slate-500 font-mono" id="orders-row-count">4 rows</span>
+                        </div>
+                        
+                        <div id="orders-schema" class="p-3 space-y-3">
+                            <div class="grid grid-cols-3 gap-1 text-[11px] font-mono text-slate-400 border-b border-slate-800/60 pb-1.5">
+                                <span>Column</span>
+                                <span>Type</span>
+                                <span class="text-right">Constraint</span>
+                            </div>
+                            <div class="space-y-1.5 font-mono text-[11px]">
+                                <div class="grid grid-cols-3">
+                                    <span class="text-purple-300 font-medium">order_id</span>
+                                    <span class="text-slate-500">INTEGER</span>
+                                    <span class="text-right text-amber-500/80">PRIMARY KEY</span>
+                                </div>
+                                <div class="grid grid-cols-3">
+                                    <span class="text-purple-300 font-medium">user_id</span>
+                                    <span class="text-slate-500">INTEGER</span>
+                                    <span class="text-right text-indigo-400/80">FOREIGN KEY</span>
+                                </div>
+                                <div class="grid grid-cols-3">
+                                    <span class="text-purple-300 font-medium">product</span>
+                                    <span class="text-slate-500">VARCHAR</span>
+                                    <span class="text-right text-slate-600">-</span>
+                                </div>
+                                <div class="grid grid-cols-3">
+                                    <span class="text-purple-300 font-medium">price</span>
+                                    <span class="text-slate-500">DECIMAL</span>
+                                    <span class="text-right text-slate-600">-</span>
+                                </div>
+                            </div>
+                            <!-- Live table preview -->
+                            <div class="pt-2 border-t border-slate-800/60">
+                                <span class="text-[10px] text-slate-500 block mb-1">Live Preview:</span>
+                                <div class="overflow-x-auto">
+                                    <table id="preview-orders-table" class="w-full text-left font-mono text-[10px]">
+                                        <!-- Will render dynamically -->
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Interactive Learning Quests -->
+                <div id="tab-content-quests" class="space-y-4 hidden">
+                    <div class="space-y-1">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Interactive Quests</h3>
+                        <p class="text-xs text-slate-400">Test your SQL muscles. Code the right query and run it to pass!</p>
+                    </div>
+
+                    <div id="quest-list" class="space-y-3">
+                        <!-- Quest Cards generated in JS -->
+                    </div>
+                </div>
+
+                <!-- Tab: SQL Glossary / Explainers -->
+                <div id="tab-content-concepts" class="space-y-4 hidden">
+                    <div class="space-y-1">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Interactive SQL Explainers</h3>
+                        <p class="text-xs text-slate-400">Click any keyword to see interactive code recipes, structures, and direct templates.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="loadTemplate('SELECT')" class="p-3 border border-slate-800 rounded-lg bg-slate-900/40 hover:bg-slate-800 text-left transition-all">
+                            <span class="font-mono text-blue-400 font-semibold text-xs">SELECT / projection</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Pick specific columns and values from tables.</p>
+                        </button>
+                        <button onclick="loadTemplate('WHERE')" class="p-3 border border-slate-800 rounded-lg bg-slate-900/40 hover:bg-slate-800 text-left transition-all">
+                            <span class="font-mono text-purple-400 font-semibold text-xs">WHERE / filtering</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Filter items with constraints (e.g. <code>age > 25</code>).</p>
+                        </button>
+                        <button onclick="loadTemplate('JOIN')" class="p-3 border border-slate-800 rounded-lg bg-slate-900/40 hover:bg-slate-800 text-left transition-all">
+                            <span class="font-mono text-emerald-400 font-semibold text-xs">JOIN / relational query</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Combine columns from Users and Orders on match key.</p>
+                        </button>
+                        <button onclick="loadTemplate('INSERT')" class="p-3 border border-slate-800 rounded-lg bg-slate-900/40 hover:bg-slate-800 text-left transition-all">
+                            <span class="font-mono text-green-400 font-semibold text-xs">INSERT INTO / data creation</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Append a fresh row record safely to any table.</p>
+                        </button>
+                        <button onclick="loadTemplate('UPDATE')" class="p-3 border border-slate-800 rounded-lg bg-slate-900/40 hover:bg-slate-800 text-left transition-all">
+                            <span class="font-mono text-amber-400 font-semibold text-xs">UPDATE SET / modifying data</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Change attribute values for targeted row records.</p>
+                        </button>
+                        <button onclick="loadTemplate('DELETE')" class="p-3 border border-slate-800 rounded-lg bg-slate-900/40 hover:bg-slate-800 text-left transition-all">
+                            <span class="font-mono text-red-400 font-semibold text-xs">DELETE FROM / removal</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Remove data records based on conditional evaluation.</p>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Center Workspace Pane: Editor & Database Results -->
+        <section class="flex-1 flex flex-col bg-slate-950 border-b lg:border-b-0 border-slate-800">
+            
+            <!-- Editor Header & Actions -->
+            <div class="px-6 py-3 border-b border-slate-800 bg-slate-900/20 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">SQL Sandbox Workspace</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearEditor()" class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 transition-all">Clear</button>
+                    <span class="text-slate-700">|</span>
+                    <button id="ai-help-btn" onclick="askAiToSolve()" class="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium px-2.5 py-1 rounded bg-indigo-500/10 border border-indigo-500/20 transition-all">
+                        ✨ Ask AI to Solve
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Interactive Code Editor Space -->
+            <div class="relative flex flex-col min-h-[300px] lg:h-[350px]">
+                <div class="flex-1 relative flex">
+                    <!-- Line Numbers panel -->
+                    <div class="w-12 bg-slate-900/30 text-slate-600 text-xs font-mono py-4 text-right pr-3 select-none border-r border-slate-900 leading-6 shrink-0">
+                        <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div>
+                    </div>
+                    <!-- Editor Textarea -->
+                    <textarea id="sqlInput" placeholder="-- Write SQL query here and run it on our internal memory DB!&#10;SELECT * FROM Users;" 
+                        class="flex-1 w-full bg-transparent p-4 font-mono text-sm leading-6 focus:outline-none resize-none text-slate-100 placeholder:text-slate-600 focus:ring-0 focus:border-none border-none outline-none min-h-[220px]"></textarea>
+                </div>
+
+                <!-- Floating Editor Actions bar -->
+                <div class="absolute bottom-4 right-4 flex items-center gap-2 z-10">
+                    <button onclick="getHint()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg text-xs font-medium border border-slate-800 transition-all shadow-md">
+                        Get Hint
+                    </button>
+                    <button onclick="runQueryEngine()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-lg text-xs font-semibold shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
+                        Execute SQL
+                    </button>
+                </div>
+            </div>
+
+            <!-- SQL execution Result Panel -->
+            <div class="border-t border-slate-800 bg-slate-900/60 flex flex-col shrink-0 min-h-[300px] lg:min-h-0 lg:flex-1">
+                <!-- Result Tab Header -->
+                <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex justify-between items-center shrink-0">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Console / Execution Results</span>
+                    </div>
+                    <span id="result-meta" class="text-[10px] font-mono text-slate-500">Ready for syntax input</span>
+                </div>
+
+                <!-- Result output body -->
+                <div id="result-display-pane" class="p-4 font-mono text-xs text-slate-300 overflow-y-auto max-h-[300px] lg:max-h-none lg:flex-1">
+                    <div class="flex flex-col items-center justify-center h-full text-slate-500 text-center space-y-2 py-8">
+                        <svg class="w-10 h-10 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <p>Write an SQL statement above and click <span class="text-slate-400 font-semibold">Execute SQL</span></p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Side Panel: AI SQL Companion -->
+        <aside class="w-full lg:w-80 xl:w-[350px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-950 flex flex-col">
+            <!-- AI Header -->
+            <div class="p-4 border-b border-slate-800 bg-slate-900/30 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300">AI SQL Companion</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <span>Model:</span>
+                    <span class="text-emerald-400 font-mono">Gemini 2.5 Flash</span>
+                </div>
+            </div>
+            
+            <!-- Chat history scrollable view -->
+            <div id="chatHistory" class="p-4 space-y-4 text-xs overflow-y-auto max-h-[400px] lg:max-h-[calc(100vh-220px)] lg:flex-1">
+                <!-- Welcome system message -->
+                <div class="bg-indigo-500/5 border border-indigo-500/10 p-3.5 rounded-xl space-y-2">
+                    <p class="font-semibold text-indigo-300">Hello SQL Novice!</p>
+                    <p class="text-slate-400 leading-relaxed">
+                        I am your friendly AI Tutor. Ask me how to join tables, write complex grouping statements, or type questions about database structure.
+                    </p>
+                    <!-- Quick actions prompt pills -->
+                    <div class="flex flex-col gap-1.5 pt-1">
+                        <button onclick="sendQuickPrompt('Explain INNER JOIN with a visual diagram.')" class="text-left px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 rounded text-[11px] text-indigo-200/80 border border-slate-800 hover:border-slate-700 transition-all">
+                            How do I JOIN Users &amp; Orders?
+                        </button>
+                        <button onclick="sendQuickPrompt('What is the difference between WHERE and HAVING?')" class="text-left px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 rounded text-[11px] text-indigo-200/80 border border-slate-800 hover:border-slate-700 transition-all">
+                            Difference: WHERE vs HAVING
+                        </button>
+                        <button onclick="sendQuickPrompt('Explain SQL Indexing and why primary keys are fast.')" class="text-left px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 rounded text-[11px] text-indigo-200/80 border border-slate-800 hover:border-slate-700 transition-all">
+                            Explain SQL Indexes simply
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI User Input Section -->
+            <div class="p-4 border-t border-slate-800 bg-slate-900/30 shrink-0">
+                <div class="flex gap-2">
+                    <input type="text" id="chatInput" placeholder="Ask a question about database logic..." 
+                        class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 outline-none text-slate-100 placeholder:text-slate-500"
+                        onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                    <button onclick="sendChatMessage()" class="p-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-lg transition-all" title="Send message">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Custom JavaScript Engine, Parser, State, API Logic -->
+    <script>
+        // Set fallback/actual environment API key
+        const apiKey = ""; 
+        let ACTIVE_KEY = localStorage.getItem('sql_tutor_api_key') || apiKey;
+
+        // Initialize user visual status of the Connected Key
+        window.addEventListener('load', () => {
+            const storedKey = localStorage.getItem('sql_tutor_api_key');
+            if (storedKey) {
+                document.getElementById('apiKey').value = storedKey;
+                updateApiIndicator(true);
+            } else if (apiKey) {
+                updateApiIndicator(true);
+            }
+            resetDatabase();
+            renderActiveSchemaPreviews();
+            renderQuests();
+        });
+
+        // Toggle global light/dark classes on root HTML
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                document.body.classList.remove('bg-slate-950', 'text-slate-100');
+                document.body.classList.add('bg-slate-50', 'text-slate-900');
+            } else {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                document.body.classList.remove('bg-slate-50', 'text-slate-900');
+                document.body.classList.add('bg-slate-950', 'text-slate-100');
+            }
+        }
+
+        // Schema toggles
+        function toggleSchemaDetail(elementId) {
+            const el = document.getElementById(elementId);
+            el.classList.toggle('hidden');
+        }
+
+        // Save & Sync Custom Api key safely
+        function saveApiKey() {
+            const key = document.getElementById('apiKey').value.trim();
+            if (key) {
+                ACTIVE_KEY = key;
+                localStorage.setItem('sql_tutor_api_key', key);
+                updateApiIndicator(true);
+                showToast("Connected to your Gemini API Key!", "success");
+            } else {
+                localStorage.removeItem('sql_tutor_api_key');
+                ACTIVE_KEY = apiKey;
+                updateApiIndicator(false);
+                showToast("Cleared user API Key. Using fallback configuration.", "warning");
+            }
+        }
+
+        function updateApiIndicator(isConnected) {
+            const indicator = document.getElementById('apiIndicator');
+            if (isConnected) {
+                indicator.className = "absolute right-3 top-3.5 w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]";
+            } else {
+                indicator.className = "absolute right-3 top-3.5 w-2 h-2 rounded-full bg-slate-500";
+            }
+        }
+
+        // Left Panel tab switching
+        function switchLeftTab(tabName) {
+            const tabs = ['db', 'quests', 'concepts'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (t === tabName) {
+                    btn.className = "flex-1 py-1.5 px-3 rounded-md text-xs font-medium bg-indigo-600 text-white shadow-sm transition-all";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-1.5 px-3 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition-all";
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        // Live Database In-Memory State Mock Data
+        let dbState = {
+            Users: [],
+            Orders: []
+        };
+
+        const defaultUsers = [
+            { id: 1, name: 'Alice', age: 25, city: 'New York' },
+            { id: 2, name: 'Bob', age: 30, city: 'London' },
+            { id: 3, name: 'Charlie', age: 22, city: 'Paris' },
+            { id: 4, name: 'David', age: 35, city: 'New York' },
+            { id: 5, name: 'Emma', age: 28, city: 'London' }
+        ];
+
+        const defaultOrders = [
+            { order_id: 101, user_id: 1, product: 'Laptop', price: 1200 },
+            { order_id: 102, user_id: 2, product: 'Phone', price: 800 },
+            { order_id: 103, user_id: 1, product: 'Headphones', price: 150 },
+            { order_id: 104, user_id: 3, product: 'Keyboard', price: 100 },
+            { order_id: 105, user_id: 5, product: 'Tablet', price: 450 }
+        ];
+
+        // SQL Challenges/Quests with targets and evaluation states
+        let quests = [
+            {
+                id: 1,
+                title: "Quest 1: Fetch them All",
+                task: "Retrieve every record from the 'Users' table.",
+                hint: "Use SELECT * FROM Users",
+                check: (result, history) => {
+                    return result && result.length === dbState.Users.length && result[0] && result[0].hasOwnProperty('name');
+                },
+                completed: false
+            },
+            {
+                id: 2,
+                title: "Quest 2: Find Londoners",
+                task: "Retrieve the 'name' and 'age' of all Users living in 'London'.",
+                hint: "Use SELECT name, age FROM Users WHERE city = 'London'",
+                check: (result, history) => {
+                    if (!result || result.length !== 2) return false;
+                    const hasBob = result.some(r => r.name === 'Bob' && parseInt(r.age) === 30);
+                    const hasEmma = result.some(r => r.name === 'Emma' && parseInt(r.age) === 28);
+                    const hasOnlyNameAndAge = result.every(r => Object.keys(r).length === 2 && r.hasOwnProperty('name') && r.hasOwnProperty('age'));
+                    return hasBob && hasEmma && hasOnlyNameAndAge;
+                },
+                completed: false
+            },
+            {
+                id: 3,
+                title: "Quest 3: Age Restriction",
+                task: "Select all users who are strictly older than 26, sorted by age in descending order.",
+                hint: "Use SELECT * FROM Users WHERE age > 26 ORDER BY age DESC",
+                check: (result, history) => {
+                    if (!result || result.length !== 3) return false;
+                    return result[0].name === 'David' && result[1].name === 'Bob' && result[2].name === 'Emma';
+                },
+                completed: false
+            },
+            {
+                id: 4,
+                title: "Quest 4: Expand the Database",
+                task: "Add a new user named 'Sophia', 27 years old, from 'Tokyo' with id 6.",
+                hint: "INSERT INTO Users (id, name, age, city) VALUES (6, 'Sophia', 27, 'Tokyo')",
+                check: (result, history) => {
+                    const exists = dbState.Users.some(u => u.id == 6 && u.name === 'Sophia' && u.age == 27 && u.city === 'Tokyo');
+                    return exists;
+                },
+                completed: false
+            },
+            {
+                id: 5,
+                title: "Quest 5: Global Relational Join",
+                task: "Create a list of product orders with the user's name. Specifically, select 'name', 'product', and 'price' by joining 'Users' and 'Orders' table.",
+                hint: "SELECT Users.name, Orders.product, Orders.price FROM Users JOIN Orders ON Users.id = Orders.user_id",
+                check: (result, history) => {
+                    if (!result || result.length < 3) return false;
+                    const isValidJoin = result.every(r => r.hasOwnProperty('name') && r.hasOwnProperty('product') && r.hasOwnProperty('price'));
+                    const hasAliceLaptop = result.some(r => r.name === 'Alice' && r.product === 'Laptop');
+                    return isValidJoin && hasAliceLaptop;
+                },
+                completed: false
+            },
+            {
+                id: 6,
+                title: "Quest 6: Price Correction",
+                task: "Update the price of the 'Keyboard' order (order_id 104) to be exactly 120.",
+                hint: "UPDATE Orders SET price = 120 WHERE order_id = 104",
+                check: (result, history) => {
+                    const target = dbState.Orders.find(o => o.order_id == 104);
+                    return target && target.price == 120;
+                },
+                completed: false
+            }
+        ];
+
+        // Reset the state DB back to original
+        function resetDatabase() {
+            dbState.Users = JSON.parse(JSON.stringify(defaultUsers));
+            dbState.Orders = JSON.parse(JSON.stringify(defaultOrders));
+            renderActiveSchemaPreviews();
+            showToast("Database has been reset!", "info");
+            
+            const display = document.getElementById('result-display-pane');
+            display.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full text-slate-500 text-center space-y-2 py-8">
+                    <svg class="w-10 h-10 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <p>Database state reset successfully. Write a query to interact.</p>
+                </div>
+            `;
+            document.getElementById('result-meta').innerText = "Database Reset Done";
+        }
+
+        // Render current DB records directly in Schema Explorers
+        function renderActiveSchemaPreviews() {
+            // Render Users
+            const usersTable = document.getElementById('preview-users-table');
+            document.getElementById('users-row-count').innerText = `${dbState.Users.length} rows`;
+            let usersHtml = `
+                <thead class="bg-slate-800/40 text-slate-400">
+                    <tr>
+                        <th class="p-1 border-b border-slate-800">id</th>
+                        <th class="p-1 border-b border-slate-800">name</th>
+                        <th class="p-1 border-b border-slate-800">age</th>
+                        <th class="p-1 border-b border-slate-800">city</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/40 text-slate-300">
+            `;
+            dbState.Users.forEach(row => {
+                usersHtml += `
+                    <tr>
+                        <td class="p-1 text-slate-400">${row.id}</td>
+                        <td class="p-1 text-indigo-200 font-medium">${row.name}</td>
+                        <td class="p-1">${row.age}</td>
+                        <td class="p-1 text-slate-400">${row.city}</td>
+                    </tr>
+                `;
+            });
+            usersHtml += '</tbody>';
+            usersTable.innerHTML = usersHtml;
+
+            // Render Orders
+            const ordersTable = document.getElementById('preview-orders-table');
+            document.getElementById('orders-row-count').innerText = `${dbState.Orders.length} rows`;
+            let ordersHtml = `
+                <thead class="bg-slate-800/40 text-slate-400">
+                    <tr>
+                        <th class="p-1 border-b border-slate-800">order_id</th>
+                        <th class="p-1 border-b border-slate-800">user_id</th>
+                        <th class="p-1 border-b border-slate-800">product</th>
+                        <th class="p-1 border-b border-slate-800">price</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/40 text-slate-300">
+            `;
+            dbState.Orders.forEach(row => {
+                ordersHtml += `
+                    <tr>
+                        <td class="p-1 text-slate-400">${row.order_id}</td>
+                        <td class="p-1">${row.user_id}</td>
+                        <td class="p-1 text-purple-200 font-medium">${row.product}</td>
+                        <td class="p-1 text-emerald-400">$${row.price}</td>
+                    </tr>
+                `;
+            });
+            ordersHtml += '</tbody>';
+            ordersTable.innerHTML = ordersHtml;
+        }
+
+        // Render visual quest cards
+        function renderQuests() {
+            const list = document.getElementById('quest-list');
+            list.innerHTML = "";
+            quests.forEach(q => {
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-xl border transition-all ${
+                    q.completed 
+                        ? 'bg-emerald-500/10 border-emerald-500/20 shadow-sm' 
+                        : 'bg-slate-900/60 border-slate-800 hover:border-slate-700/80'
+                }`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <h4 class="text-xs font-semibold ${q.completed ? 'text-emerald-400 line-through' : 'text-slate-200'}">${q.title}</h4>
+                        ${q.completed 
+                            ? '<span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">Completed</span>' 
+                            : '<span class="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono">Pending</span>'
+                        }
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">${q.task}</p>
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="applyQuestTemplate('${q.id}')" class="text-[10px] text-indigo-400 hover:text-indigo-300 hover:underline">Apply Template</button>
+                        <span class="text-slate-700 text-[10px]">•</span>
+                        <button onclick="revealQuestHint('${q.id}')" class="text-[10px] text-slate-500 hover:text-slate-400 hover:underline">View Hint</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function applyQuestTemplate(questId) {
+            const quest = quests.find(q => q.id == questId);
+            if (quest) {
+                document.getElementById('sqlInput').value = `-- ${quest.title}\n` + quest.hint + ";";
+                showToast("Applied template syntax to editor!", "info");
+            }
+        }
+
+        function revealQuestHint(questId) {
+            const quest = quests.find(q => q.id == questId);
+            if (quest) {
+                addChatMessage("Gemini", `💡 **Hint for ${quest.title}:**\nTo solve this challenge, run a query similar to:\n\`\`\`sql\n${quest.hint};\n\`\`\``);
+                switchLeftTab('quests');
+                showToast("Sent solutions hint to AI companion chat!", "info");
+            }
+        }
+
+        function loadTemplate(command) {
+            const templates = {
+                'SELECT': "-- Simple SELECT projection recipe\nSELECT name, city FROM Users;\n\n-- Or select everyone\n-- SELECT * FROM Users;",
+                'WHERE': "-- Filtering table matching conditions\nSELECT * FROM Users \nWHERE age > 25 AND city = 'New York';",
+                'JOIN': "-- Inner join relational mapping on matching keys\nSELECT Users.name, Orders.product, Orders.price\nFROM Users \nJOIN Orders \nON Users.id = Orders.user_id;",
+                'INSERT': "-- Inserting record schema structure\nINSERT INTO Users (id, name, age, city) \nVALUES (6, 'Sophia', 27, 'Tokyo');\n\n-- Run database preview to check update",
+                'UPDATE': "-- Safe attribute modification with target conditional constraint\nUPDATE Users \nSET city = 'Paris', age = 26 \nWHERE id = 1;",
+                'DELETE': "-- Row entry deletion\nDELETE FROM Orders \nWHERE price > 1000;"
+            };
+            document.getElementById('sqlInput').value = templates[command];
+            showToast(`Loaded ${command} template structure into editor`, "success");
+        }
+
+        function clearEditor() {
+            document.getElementById('sqlInput').value = "";
+            showToast("Workspace Editor cleared", "info");
+        }
+
+        // Custom micro SQL compiler implementation
+        function runQueryEngine() {
+            const rawQuery = document.getElementById('sqlInput').value.trim();
+            const normalized = rawQuery.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim();
+            const resultsPane = document.getElementById('result-display-pane');
+            const metaPane = document.getElementById('result-meta');
+
+            if (!normalized) {
+                resultsPane.innerHTML = `
+                    <div class="text-rose-400 p-2 border border-rose-950/40 bg-rose-950/10 rounded-lg">
+                        ⚠️ <b>Empty Statement:</b> Please write an SQL command first!
+                    </div>
+                `;
+                metaPane.innerText = "Error: Empty Command";
+                return;
+            }
+
+            let parsedSql = normalized.endsWith(';') ? normalized.slice(0, -1).trim() : normalized;
+            
+            try {
+                const executionResult = executeMicroSQL(parsedSql);
+                
+                if (executionResult.type === 'SELECT') {
+                    if (executionResult.data.length === 0) {
+                        resultsPane.innerHTML = `
+                            <div class="p-2 text-slate-400 italic">
+                                SELECT returned 0 matching records.
+                            </div>
+                        `;
+                    } else {
+                        let tableHtml = `
+                            <div class="overflow-x-auto border border-slate-800 rounded-lg max-h-64">
+                                <table class="w-full text-left text-xs font-mono">
+                                    <thead class="bg-slate-900 text-slate-400 sticky top-0 border-b border-slate-800">
+                                        <tr>
+                        `;
+                        const keys = Object.keys(executionResult.data[0]);
+                        keys.forEach(key => {
+                            tableHtml += `<th class="p-2 border-r border-slate-800">${key}</th>`;
+                        });
+                        tableHtml += `
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800/60">
+                        `;
+                        executionResult.data.forEach((row, i) => {
+                            tableHtml += `<tr class="${i % 2 === 0 ? 'bg-slate-950/20' : 'bg-slate-900/10'} hover:bg-slate-900/30">`;
+                            keys.forEach(key => {
+                                tableHtml += `<td class="p-2 border-r border-slate-800">${row[key] !== undefined ? row[key] : 'NULL'}</td>`;
+                            });
+                            tableHtml += `</tr>`;
+                        });
+                        tableHtml += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                        resultsPane.innerHTML = tableHtml;
+                    }
+                    metaPane.innerText = `SELECT returned ${executionResult.data.length} row(s) successfully`;
+                    showToast(`Successfully processed query!`, "success");
+
+                } else if (executionResult.type === 'INSERT' || executionResult.type === 'UPDATE' || executionResult.type === 'DELETE') {
+                    resultsPane.innerHTML = `
+                        <div class="p-3 border border-emerald-950/40 bg-emerald-950/10 rounded-lg text-emerald-400 flex flex-col gap-1">
+                            <span class="font-bold">✨ Success!</span>
+                            <span class="text-[11px] text-slate-400">${executionResult.message}</span>
+                        </div>
+                    `;
+                    metaPane.innerText = `Command executed successfully. DB Updated.`;
+                    showToast("Database table updated!", "success");
+                    renderActiveSchemaPreviews();
+                }
+
+                checkQuestProgression(executionResult.data, parsedSql);
+
+            } catch (err) {
+                resultsPane.innerHTML = `
+                    <div class="p-3 border border-rose-950/50 bg-rose-950/10 text-rose-400 rounded-lg flex flex-col gap-1.5 leading-relaxed">
+                        <span class="font-bold flex items-center gap-1.5 text-rose-300">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            Syntax / Schema Compiler Error
+                        </span>
+                        <p class="text-xs font-semibold">${err.message}</p>
+                    </div>
+                `;
+                metaPane.innerText = "Error encountered during execution";
+                showToast("Failed to run SQL query", "error");
+            }
+        }
+
+        function executeMicroSQL(sql) {
+            const clean = sql.trim();
+            const lower = clean.toLowerCase();
+
+            if (lower.startsWith('select')) {
+                const selectMatch = clean.match(/select\s+(.+?)\s+from\s+(\w+)(?:\s+join\s+(\w+)\s+on\s+(.+?))?(?:\s+where\s+(.+?))?(?:\s+order\s+by\s+(\w+)(?:\s+(asc|desc))?)?$/i);
+                if (!selectMatch) {
+                    throw new Error("Invalid or unsupported SELECT statement syntax structure. Verify standard template.");
+                }
+
+                const columnsStr = selectMatch[1].trim();
+                const tableName = selectMatch[2].trim();
+                const joinTable = selectMatch[3] ? selectMatch[3].trim() : null;
+                const joinCond = selectMatch[4] ? selectMatch[4].trim() : null;
+                const whereClause = selectMatch[5] ? selectMatch[5].trim() : null;
+                const orderByCol = selectMatch[6] ? selectMatch[6].trim() : null;
+                const orderDirection = selectMatch[7] ? selectMatch[7].trim().toUpperCase() : 'ASC';
+
+                if (!dbState.hasOwnProperty(tableName)) {
+                    throw new Error(`Table '${tableName}' does not exist in schema namespace.`);
+                }
+                if (joinTable && !dbState.hasOwnProperty(joinTable)) {
+                    throw new Error(`Joined table '${joinTable}' does not exist in schema namespace.`);
+                }
+
+                let data = JSON.parse(JSON.stringify(dbState[tableName]));
+
+                if (joinTable && joinCond) {
+                    let joinTarget = JSON.parse(JSON.stringify(dbState[joinTable]));
+                    const condKeys = joinCond.split('=').map(k => k.trim());
+                    if (condKeys.length !== 2) {
+                        throw new Error(`Invalid join relational match parameters. Must use: Table1.id = Table2.foreign_key`);
+                    }
+
+                    let joinedData = [];
+                    data.forEach(row1 => {
+                        joinTarget.forEach(row2 => {
+                            const val1_u = row1.id;
+                            const val2_o = row2.user_id;
+                            if (val1_u !== undefined && val2_o !== undefined && val1_u == val2_o) {
+                                let joinedRow = {};
+                                Object.keys(row1).forEach(k => { joinedRow[`Users.${k}`] = row1[k]; joinedRow[k] = row1[k]; });
+                                Object.keys(row2).forEach(k => { joinedRow[`Orders.${k}`] = row2[k]; joinedRow[k] = row2[k]; });
+                                joinedData.push(joinedRow);
+                            }
+                        });
+                    });
+                    data = joinedData;
+                }
+
+                if (whereClause) {
+                    data = data.filter(row => {
+                        return evaluateWhereCondition(row, whereClause);
+                    });
+                }
+
+                if (orderByCol) {
+                    data.sort((a, b) => {
+                        let valA = a[orderByCol];
+                        let valB = b[orderByCol];
+                        if (valA === undefined) return 1;
+                        if (valB === undefined) return -1;
+                        
+                        if (typeof valA === 'string') {
+                            return orderDirection === 'ASC' 
+                                ? valA.localeCompare(valB) 
+                                : valB.localeCompare(valA);
+                        } else {
+                            return orderDirection === 'ASC' 
+                                ? valA - valB 
+                                : valB - valA;
+                        }
+                    });
+                }
+
+                let projectedData = [];
+                if (columnsStr === '*') {
+                    projectedData = data;
+                } else {
+                    const reqCols = columnsStr.split(',').map(c => c.trim());
+                    data.forEach(row => {
+                        let projectedRow = {};
+                        reqCols.forEach(col => {
+                            if (row.hasOwnProperty(col)) {
+                                projectedRow[col] = row[col];
+                            } else {
+                                const stripped = col.includes('.') ? col.split('.')[1] : col;
+                                if (row.hasOwnProperty(col)) {
+                                    projectedRow[col] = row[col];
+                                } else if (row.hasOwnProperty(stripped)) {
+                                    projectedRow[col] = row[stripped];
+                                } else {
+                                    throw new Error(`Column '${col}' is not present or ambiguous in relational dataset.`);
+                                }
+                            }
+                        });
+                        projectedData.push(projectedRow);
+                    });
+                }
+
+                return { type: 'SELECT', data: projectedData };
+            }
+
+            if (lower.startsWith('insert')) {
+                const insertMatch = clean.match(/insert\s+into\s+(\w+)\s*\((.+?)\)\s*values\s*\((.+?)\)/i);
+                if (!insertMatch) {
+                    throw new Error("Invalid or unsupported INSERT syntax. Check columns and parameters match values.");
+                }
+
+                const tableName = insertMatch[1].trim();
+                const cols = insertMatch[2].split(',').map(c => c.trim());
+                const vals = parseCsvValues(insertMatch[3]);
+
+                if (!dbState.hasOwnProperty(tableName)) {
+                    throw new Error(`Table target '${tableName}' not found in active namespace.`);
+                }
+                if (cols.length !== vals.length) {
+                    throw new Error("INSERT value counts do not match explicit target column definitions.");
+                }
+
+                let newRow = {};
+                cols.forEach((col, idx) => {
+                    newRow[col] = vals[idx];
+                });
+
+                dbState[tableName].push(newRow);
+                return { type: 'INSERT', message: `Inserted 1 new row into ${tableName} successfully.` };
+            }
+
+            if (lower.startsWith('update')) {
+                const updateMatch = clean.match(/update\s+(\w+)\s+set\s+(.+?)(?:\s+where\s+(.+?))?$/i);
+                if (!updateMatch) {
+                    throw new Error("Invalid or unsupported UPDATE syntax format.");
+                }
+
+                const tableName = updateMatch[1].trim();
+                const assignments = updateMatch[2].split(',').map(a => a.trim());
+                const whereClause = updateMatch[3] ? updateMatch[3].trim() : null;
+
+                if (!dbState.hasOwnProperty(tableName)) {
+                    throw new Error(`Table target '${tableName}' not found in active namespace.`);
+                }
+
+                let updatedCount = 0;
+                dbState[tableName] = dbState[tableName].map(row => {
+                    if (!whereClause || evaluateWhereCondition(row, whereClause)) {
+                        assignments.forEach(assign => {
+                            const parts = assign.split('=').map(p => p.trim());
+                            if (parts.length !== 2) throw new Error("Invalid UPDATE assignments matching key/value parameters.");
+                            const colName = parts[0];
+                            let rawVal = parts[1].replace(/['"]/g, '');
+                            let casted = isNaN(rawVal) ? rawVal : Number(rawVal);
+                            row[colName] = casted;
+                        });
+                        updatedCount++;
+                    }
+                    return row;
+                });
+
+                return { type: 'UPDATE', message: `Successfully modified ${updatedCount} rows inside ${tableName}.` };
+            }
+
+            if (lower.startsWith('delete')) {
+                const deleteMatch = clean.match(/delete\s+from\s+(\w+)(?:\s+where\s+(.+?))?$/i);
+                if (!deleteMatch) {
+                    throw new Error("Invalid or unsupported DELETE syntax formatting.");
+                }
+
+                const tableName = deleteMatch[1].trim();
+                const whereClause = deleteMatch[2] ? deleteMatch[2].trim() : null;
+
+                if (!dbState.hasOwnProperty(tableName)) {
+                    throw new Error(`Table target '${tableName}' not found in active namespace.`);
+                }
+
+                const originalCount = dbState[tableName].length;
+                if (whereClause) {
+                    dbState[tableName] = dbState[tableName].filter(row => {
+                        return !evaluateWhereCondition(row, whereClause);
+                    });
+                } else {
+                    dbState[tableName] = [];
+                }
+                const deletedCount = originalCount - dbState[tableName].length;
+
+                return { type: 'DELETE', message: `Successfully removed ${deletedCount} rows from ${tableName}.` };
+            }
+
+            throw new Error("Unsupported command query type! Try standard SELECT, INSERT, UPDATE or DELETE templates.");
+        }
+
+        function parseCsvValues(valStr) {
+            let values = [];
+            let current = "";
+            let inQuotes = false;
+            for (let i = 0; i < valStr.length; i++) {
+                const c = valStr[i];
+                if (c === "'" || c === '"') {
+                    inQuotes = !inQuotes;
+                } else if (c === ',' && !inQuotes) {
+                    values.push(castValue(current.trim()));
+                    current = "";
+                } else {
+                    current += c;
+                }
+            }
+            values.push(castValue(current.trim()));
+            return values;
+        }
+
+        function castValue(str) {
+            if (str.toLowerCase() === 'null') return null;
+            if (str.toLowerCase() === 'true') return true;
+            if (str.toLowerCase() === 'false') return false;
+            if (!isNaN(str)) return Number(str);
+            return str;
+        }
+
+        function evaluateWhereCondition(row, condition) {
+            const operators = ['>=', '<=', '=', '>', '<', '!='];
+            let op = null;
+            for (let possibleOp of operators) {
+                if (condition.includes(possibleOp)) {
+                    op = possibleOp;
+                    break;
+                }
+            }
+
+            if (!op) {
+                throw new Error(`Unsupported conditional logic mapping or missing operator: ${condition}`);
+            }
+
+            const parts = condition.split(op).map(p => p.trim());
+            let col = parts[0];
+            let valueRaw = parts[1].replace(/['"]/g, '');
+
+            if (col.includes('.')) {
+                col = col.split('.')[1];
+            }
+
+            let rowValue = row[col];
+            if (rowValue === undefined) {
+                throw new Error(`Column '${col}' is not present or ambiguous in evaluation constraint.`);
+            }
+
+            let checkVal = isNaN(valueRaw) ? valueRaw : Number(valueRaw);
+            
+            switch (op) {
+                case '=': return rowValue == checkVal;
+                case '!=': return rowValue != checkVal;
+                case '>': return rowValue > checkVal;
+                case '<': return rowValue < checkVal;
+                case '>=': return rowValue >= checkVal;
+                case '<=': return rowValue <= checkVal;
+                default: return false;
+            }
+        }
+
+        function checkQuestProgression(queryResult, parsedSql) {
+            quests.forEach(q => {
+                if (!q.completed) {
+                    const pass = q.check(queryResult, parsedSql);
+                    if (pass) {
+                        q.completed = true;
+                        renderQuests();
+                        showToast(`🎉 Quest Complete! Passed: ${q.title}`, "success");
+                        addChatMessage("Gemini", `🥳 **Fantastic!** You have successfully completed **${q.title}** with your query:\n\`\`\`sql\n${parsedSql};\n\`\`\`\nKeep up the great work! Let's conquer the other quests.`);
+                    }
+                }
+            });
+        }
+
+        function getHint() {
+            const currentQuery = document.getElementById('sqlInput').value.toLowerCase();
+            const resultsPane = document.getElementById('result-display-pane');
+            const metaPane = document.getElementById('result-meta');
+
+            let hintText = "💡 <b>Quick Hint:</b> ";
+            if (!currentQuery.includes('select') && !currentQuery.includes('insert') && !currentQuery.includes('update') && !currentQuery.includes('delete')) {
+                hintText += "Start your statement with the keywords `SELECT * FROM Users;` to see what is inside the database table.";
+            } else if (currentQuery.includes('select') && !currentQuery.includes('from')) {
+                hintText += "Every database projection needs a table reference! Try appending `FROM Users` or `FROM Orders`.";
+            } else if (currentQuery.includes('where') && !currentQuery.includes('=')) {
+                hintText += "If you are filtering items, make sure to specify matching target identifiers, for example: `WHERE city = 'London'`.";
+            } else {
+                hintText += "Take a look at the 'Interactive Quests' tab on the left. Click on 'Apply Template' to load valid execution structures!";
+            }
+
+            resultsPane.innerHTML = `
+                <div class="p-3 border border-indigo-950/40 bg-indigo-950/10 rounded-lg text-indigo-300 leading-relaxed text-xs">
+                    ${hintText}
+                </div>
+            `;
+            metaPane.innerText = "Hint generated successfully";
+            showToast("Hint printed on console", "info");
+        }
+
+        function addChatMessage(sender, text) {
+            const history = document.getElementById('chatHistory');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = sender === "You" ? "text-right" : "text-left";
+            
+            let formattedText = text
+                .replace(/\n/g, '<br>')
+                .replace(/`([^`]+)`/g, '<code class="bg-slate-800 text-pink-300 px-1 py-0.5 rounded font-mono text-[11px]">$1</code>')
+                .replace(/```sql<br>([\s\S]+?)```/gi, '<pre class="bg-slate-950 p-2 border border-slate-800 rounded font-mono text-[10px] my-1 text-slate-100">$1</pre>')
+                .replace(/```javascript<br>([\s\S]+?)```/gi, '<pre class="bg-slate-950 p-2 border border-slate-800 rounded font-mono text-[10px] my-1 text-slate-100">$1</pre>')
+                .replace(/```<br>([\s\S]+?)```/gi, '<pre class="bg-slate-950 p-2 border border-slate-800 rounded font-mono text-[10px] my-1 text-slate-100">$1</pre>');
+
+            msgDiv.innerHTML = `
+                <div class="inline-block ${sender === 'You' ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-bl-none'} p-3 rounded-xl shadow-md max-w-[90%] text-left">
+                    <p class="text-[9px] uppercase tracking-wider opacity-60 mb-1 font-bold">${sender}</p>
+                    <div class="leading-relaxed whitespace-pre-wrap text-[11px]">${formattedText}</div>
+                </div>
+            `;
+            history.appendChild(msgDiv);
+            history.scrollTop = history.scrollHeight;
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = "bg-slate-900 border-slate-800 text-slate-200";
+            if (type === "success") bgClass = "bg-emerald-950/90 border-emerald-500/20 text-emerald-300";
+            if (type === "error") bgClass = "bg-rose-950/90 border-rose-500/20 text-rose-300";
+            if (type === "warning") bgClass = "bg-amber-950/90 border-amber-500/20 text-amber-300";
+
+            toast.className = `p-3 rounded-xl border text-xs shadow-lg flex items-center gap-2 pointer-events-auto transition-all transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function sendQuickPrompt(promptText) {
+            document.getElementById('chatInput').value = promptText;
+            sendChatMessage();
+        }
+
+        async function askAiToSolve() {
+            const pendingQuest = quests.find(q => !q.completed);
+            if (!pendingQuest) {
+                showToast("You completed all quests! Try sandbox queries.", "success");
+                addChatMessage("Gemini", "🎉 All quests completed successfully! You can ask me other advanced SQL questions or use sandbox commands.");
+                return;
+            }
+
+            addChatMessage("You", `Help me solve this quest: "${pendingQuest.title}: ${pendingQuest.task}"`);
+            showToast("Consulting Gemini Tutor...", "info");
+
+            const systemPrompt = "You are a specialized SQL learning coach inside a sandboxed playbook database.";
+            const userPrompt = `
+                We are learning SQL. The active challenge is:
+                Title: ${pendingQuest.title}
+                Goal: ${pendingQuest.task}
+                We have two tables inside our schema:
+                1) 'Users' with columns (id, name, age, city)
+                2) 'Orders' with columns (order_id, user_id, product, price)
+
+                Please return a brief explanation of how to solve this and provide the exact correct executable SQL query inside a single \`\`\`sql ... \`\`\` code block. Do not write extensive text. Keep it brief.
+            `;
+
+            await callGeminiAPI(userPrompt, systemPrompt);
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addChatMessage("You", text);
+            input.value = "";
+
+            const currentCode = document.getElementById('sqlInput').value;
+            const systemPrompt = "You are a professional, friendly, and minimalist SQL Coach inside a sandboxed learning browser compiler. Keep answers short, neat, focused on educational instruction.";
+            
+            const userPrompt = `
+                Database Schema:
+                1) Table 'Users' has columns: id (INTEGER, PRIMARY KEY), name (VARCHAR), age (INTEGER), city (VARCHAR).
+                2) Table 'Orders' has columns: order_id (INTEGER, PRIMARY KEY), user_id (INTEGER, FOREIGN KEY to Users.id), product (VARCHAR), price (DECIMAL).
+                
+                The student's current workspace SQL editor text:
+                "${currentCode}"
+                
+                Student's question or prompt is:
+                "${text}"
+                
+                Please help the student cleanly, briefly, and with syntax examples where helpful.
+            `;
+
+            await callGeminiAPI(userPrompt, systemPrompt);
+        }
+
+        async function callGeminiAPI(prompt, systemInstruction = "") {
+            const targetKey = ACTIVE_KEY;
+            
+            const history = document.getElementById('chatHistory');
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.id = "ai-typing-loader";
+            indicatorDiv.className = "text-left";
+            indicatorDiv.innerHTML = `
+                <div class="inline-block bg-slate-900 border border-slate-800 text-slate-400 p-3 rounded-xl rounded-bl-none shadow-md">
+                    <span class="text-[9px] uppercase tracking-wider opacity-60 mb-1 font-bold block">Gemini</span>
+                    <div class="flex items-center gap-1.5 py-1">
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce"></span>
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.15s"></span>
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+                    </div>
+                </div>
+            `;
+            history.appendChild(indicatorDiv);
+            history.scrollTop = history.scrollHeight;
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${targetKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined
+            };
+
+            const maxRetries = 5;
+            let attempt = 0;
+            let success = false;
+            let responseData = null;
+
+            while (attempt < maxRetries && !success) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        responseData = await response.json();
+                        success = true;
+                    } else {
+                        throw new Error(`Response returned code ${response.status}`);
+                    }
+                } catch (err) {
+                    attempt++;
+                    if (attempt >= maxRetries) {
+                        break;
+                    }
+                    const delay = Math.pow(2, attempt - 1) * 1000;
+                    await new Promise(res => setTimeout(res, delay));
+                }
+            }
+
+            const loader = document.getElementById('ai-typing-loader');
+            if (loader) loader.remove();
+
+            if (success && responseData) {
+                try {
+                    const aiResponse = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (aiResponse) {
+                        addChatMessage("Gemini", aiResponse);
+                    } else {
+                        addChatMessage("Gemini", "I've processed your prompt but returned empty content candidate. Please try again.");
+                    }
+                } catch (parseError) {
+                    addChatMessage("System", "Could not parse AI content safely.");
+                }
+            } else {
+                addChatMessage("Gemini", "⚠️ **Connection Error:** I couldn't reach the backend. If you are running locally, please input your custom API Key in the top toolbar to unlock interactive AI assistance!");
+            }
+        }
+    </script>
+</body>
+</html>
+
+```
